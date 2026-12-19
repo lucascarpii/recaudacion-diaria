@@ -1,0 +1,16 @@
+*.log
+node_modules
+dist
+*.local
+.vscode/*
+.idea
+.DS_Store
+.claude
+
+# Extractos e informes reales: nunca se versionan.
+*.xlsx
+*.xls
+*.XLS
+*.csv
+*.txt
+datos/

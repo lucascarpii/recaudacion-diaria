@@ -1,0 +1,204 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/inter';
+
+/*
+ * Planilla: lineas finas, Inter en peso 500 y un solo color por significado.
+ * Verde es cobranza, azul es pase entre cuentas propias, amarillo es para revisar.
+ * Los nombres son por funcion: el tema oscuro solo cambia los valores.
+ */
+@theme {
+  --color-canvas: #f7f7f7;
+  --color-surface: #ffffff;
+  --color-ink: #0f0f10;
+  --color-muted: #5f6066;
+  --color-line: #e4e4e7;
+  --color-hover: #f4f4f5;
+  --color-select: rgb(15 15 16 / 0.055);
+  --color-invert: #18181b;
+  --color-on-invert: #ffffff;
+
+  --color-cobranza: #14663a;
+  --color-cobranza-bg: #e3f5e9;
+  --color-pase: #1f4fa3;
+  --color-pase-bg: #e6eefb;
+  --color-revisar: #7a4a00;
+  --color-revisar-bg: #fff0cf;
+  --color-error: #b42318;
+
+  --shadow-pop: 0 12px 32px rgb(0 0 0 / 0.14);
+  --font-sans: 'Inter Variable', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  --font-mono: ui-monospace, 'Cascadia Mono', Consolas, monospace;
+}
+
+:root {
+  color-scheme: light;
+}
+
+:root[data-tema='oscuro'] {
+  color-scheme: dark;
+  --color-canvas: #0a0a0a;
+  --color-surface: #171717;
+  --color-ink: #fafafa;
+  --color-muted: #a3a3a8;
+  --color-line: #2c2c2e;
+  --color-hover: #222224;
+  --color-select: rgb(255 255 255 / 0.075);
+  --color-invert: #fafafa;
+  --color-on-invert: #111111;
+
+  --color-cobranza: #7ddba0;
+  --color-cobranza-bg: #12341f;
+  --color-pase: #a5c4ff;
+  --color-pase-bg: #1a2b4d;
+  --color-revisar: #ffd27a;
+  --color-revisar-bg: #402c06;
+  --color-error: #ff9c92;
+
+  --shadow-pop: 0 12px 32px rgb(0 0 0 / 0.6);
+}
+
+@layer base {
+  body {
+    background: var(--color-canvas);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-weight: 500;
+    font-size: 13px;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  button:not(:disabled),
+  select,
+  summary {
+    cursor: pointer;
+  }
+
+  :is(button, a, select, input, summary):focus-visible {
+    outline: 2px solid var(--color-ink);
+    outline-offset: 1px;
+  }
+
+  input[type='checkbox'] {
+    accent-color: var(--color-invert);
+  }
+}
+
+@layer components {
+  .amount {
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.005em;
+  }
+
+  .card {
+    @apply rounded-[14px] border border-line bg-surface;
+  }
+
+  .btn {
+    @apply inline-flex h-8 items-center gap-1.5 rounded-lg border border-line bg-surface px-3 whitespace-nowrap
+      hover:bg-hover disabled:cursor-default disabled:opacity-45 disabled:hover:bg-surface;
+  }
+
+  .btn-dark {
+    @apply inline-flex h-8 items-center gap-1.5 rounded-lg border border-invert bg-invert px-3 whitespace-nowrap
+      text-on-invert hover:opacity-85 disabled:cursor-default disabled:opacity-45;
+  }
+
+  .field {
+    @apply h-8 rounded-lg border border-line bg-surface px-2.5 placeholder:font-normal placeholder:text-muted;
+  }
+
+  .tag {
+    @apply inline-block h-5 max-w-full overflow-hidden rounded-md bg-hover px-[7px] align-middle text-xs leading-5
+      text-ellipsis whitespace-nowrap;
+  }
+  .tag-cobranza {
+    @apply bg-cobranza-bg text-cobranza;
+  }
+  .tag-pase {
+    @apply bg-pase-bg text-pase;
+  }
+  .tag-revisar {
+    @apply bg-revisar-bg text-revisar;
+  }
+
+  .pop {
+    @apply fixed z-40 rounded-[10px] border border-line bg-surface p-[5px] shadow-pop;
+  }
+
+  .pop-item {
+    @apply flex min-h-[30px] w-full items-center gap-2 rounded-md px-2 py-1 text-left hover:bg-hover
+      aria-selected:bg-hover;
+  }
+
+  .tabla {
+    @apply w-full border-separate border-spacing-0;
+  }
+  .tabla :is(th, td) {
+    @apply border-b border-line px-3.5 py-2.5 text-left align-top;
+  }
+  .tabla thead th {
+    @apply py-2 font-medium text-muted;
+  }
+  .tabla tbody th {
+    @apply font-medium;
+  }
+  .tabla tbody:last-child tr:last-child :is(th, td),
+  .tabla tfoot :is(th, td) {
+    @apply border-b-0;
+  }
+  .tabla.conceptos :is(th, td) {
+    @apply py-[7px] align-middle;
+  }
+  .tabla.conceptos thead th {
+    @apply sticky top-0 z-10 bg-surface;
+  }
+  .tabla.conceptos tbody tr:hover > * {
+    @apply bg-hover;
+  }
+  .tabla :is(th, td).num {
+    @apply text-right whitespace-nowrap tabular-nums;
+  }
+
+  /* La planilla. El alto del renglon es fijo: de eso depende dibujar solo los que se ven. */
+  .grilla {
+    /* Los mismos altos que src/lib/alto.ts. */
+    --alto: 32px;
+    table-layout: fixed;
+    @apply w-full min-w-[1168px] border-separate border-spacing-0 select-none;
+  }
+  .grilla th {
+    @apply sticky top-0 z-10 h-[34px] border-r border-b border-line bg-surface p-0 font-medium;
+  }
+  .grilla td {
+    height: var(--alto);
+    @apply relative cursor-cell overflow-hidden border-r border-b border-line px-2 text-ellipsis whitespace-nowrap;
+  }
+  .grilla :is(th, td):last-child {
+    @apply border-r-0;
+  }
+  .grilla[data-filas='medianas'] {
+    --alto: 28px;
+  }
+  .grilla[data-filas='chicas'] {
+    --alto: 24px;
+  }
+  .grilla[data-filas='chicas'] tbody {
+    font-size: 12px;
+    line-height: 16px;
+  }
+  .grilla[data-filas='chicas'] td {
+    @apply px-1.5;
+  }
+  .grilla[data-filas='chicas'] .tag {
+    @apply h-[17px] rounded-[5px] px-1.5 text-[11px] leading-[17px];
+  }
+  .grilla tbody tr:hover td {
+    background-color: var(--color-hover);
+  }
+  .grilla tbody tr td.sel {
+    background-color: var(--color-select);
+  }
+  .grilla tbody tr td.pend {
+    background-color: var(--color-revisar-bg);
+  }
+}
