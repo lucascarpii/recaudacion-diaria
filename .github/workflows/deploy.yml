@@ -1,8 +1,9 @@
 name: Deploy a GitHub Pages
 
-# Todavia no se publica sola: subir cambios no la pone en linea. Cuando se decida
-# publicarla, sumar `push: { branches: [main] }` para que se actualice con cada cambio.
+# Se publica con cada cambio en main, y tambien a mano.
 on:
+  push:
+    branches: [main]
   workflow_dispatch:
 
 permissions:
