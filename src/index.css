@@ -25,6 +25,11 @@
   --color-revisar-bg: #fff0cf;
   --color-error: #b42318;
 
+  /* Barras de los graficos: mas claras que el texto del mismo color. */
+  --color-dato: #2a8f57;
+  --color-dato-salida: #8b8c93;
+  --color-dato-fondo: #d3d4d8;
+
   --shadow-pop: 0 12px 32px rgb(0 0 0 / 0.14);
   --font-sans: 'Inter Variable', 'Segoe UI', system-ui, -apple-system, sans-serif;
   --font-mono: ui-monospace, 'Cascadia Mono', Consolas, monospace;
@@ -53,6 +58,10 @@
   --color-revisar: #ffd27a;
   --color-revisar-bg: #402c06;
   --color-error: #ff9c92;
+
+  --color-dato: #35a86b;
+  --color-dato-salida: #7c7d84;
+  --color-dato-fondo: #3d3e42;
 
   --shadow-pop: 0 12px 32px rgb(0 0 0 / 0.6);
 }
@@ -128,6 +137,31 @@
   .pop-item {
     @apply flex min-h-[30px] w-full items-center gap-2 rounded-md px-2 py-1 text-left hover:bg-hover
       aria-selected:bg-hover;
+  }
+
+  /* Listas del Resumen: nombre, barra y cifras. En angosto quedan nombre, barra e importe. */
+  .barras {
+    @apply grid items-center gap-3.5;
+  }
+  .barras.bancos {
+    grid-template-columns: 112px minmax(30px, 1fr) 124px;
+  }
+  .barras.salidas {
+    grid-template-columns: minmax(0, 120px) minmax(30px, 1fr) 124px;
+  }
+  .barras > :nth-child(n + 4) {
+    @apply max-md:hidden;
+  }
+  @media (width >= 48rem) {
+    .barras.bancos {
+      grid-template-columns: 112px minmax(40px, 1fr) 132px 36px 126px;
+    }
+    .barras.salidas {
+      grid-template-columns: minmax(0, 196px) minmax(40px, 1fr) 132px 54px;
+    }
+  }
+  button.barras {
+    @apply -mx-2 box-content h-9 w-full rounded-lg px-2 enabled:hover:bg-hover aria-pressed:bg-hover;
   }
 
   .tabla {

@@ -3,9 +3,9 @@ import { useEffect, useEffectEvent, useMemo, useState } from 'react'
 import type { Cargado, PropsArchivos } from './components/Archivos'
 import { Anteriores, Pendientes, Soltar, TablaCuentas } from './components/Archivos'
 import { Conceptos } from './components/Conceptos'
-import { Controles } from './components/Controles'
+import { CuentasPropias } from './components/Controles'
 import { Planilla } from './components/Planilla'
-import { InformeCategorias, Resumen } from './components/Resumen'
+import { Resumen } from './components/Resumen'
 import type { Aviso, CuentaArmada } from './lib/armar'
 import { armarInforme, pasesSinPar, reconocerCuenta } from './lib/armar'
 import { CUENTAS } from './lib/bancos'
@@ -19,7 +19,7 @@ import type { Recordado } from './lib/memoria'
 import { olvidar, recordados, recordar } from './lib/memoria'
 import { descargadoEl, mesDeTrabajo, mesesDe, ultimosMeses } from './lib/mes'
 import type { Cambio, Consulta } from './lib/planilla'
-import { cobranzaTotal, renglonesDe, SALDO_INICIAL, SIN_FILTROS } from './lib/planilla'
+import { cobranzaTotal, esCobranza, renglonesDe, SALDO_INICIAL, SIN_FILTROS } from './lib/planilla'
 import { plantilla } from './lib/plantilla'
 import { aplicarTema, guardarTema, leerTema } from './lib/tema'
 import { etiquetaMes, formatoARS } from './lib/texto'
@@ -64,7 +64,6 @@ const abrirMemoria = (rs: Recordado[]): Memoria[] =>
 
 type Hoja = { nombre: string; consulta: Consulta; visita: number }
 const RESUMEN = 'Resumen'
-const INFORME = 'Informe'
 const CONSOLIDADO = 'Consolidado'
 const CONCEPTOS = 'Conceptos'
 
@@ -202,6 +201,18 @@ export default function App() {
     setPanel(false)
   }
 
+  const verPendientes = () => ir(CONSOLIDADO, { ...SIN_FILTROS, vista: 'revisar' })
+
+  /** El Consolidado con un solo Concepto2 a la vista y, si se pide, un solo dia. */
+  const verMovimientos = (esEse: (categoria: string) => boolean, dia?: string) => {
+    const otros = [...new Set([SALDO_INICIAL, ...filas.map((f) => f.categoria ?? '')])].filter((c) => !esEse(c))
+    ir(CONSOLIDADO, {
+      ...SIN_FILTROS,
+      ocultos: { categoria: otros },
+      condiciones: dia ? { fecha: { op: 'entre', a: dia, b: dia } } : {},
+    })
+  }
+
   const guardarConceptos = (c: Cambios) => {
     setConceptos(c)
     setListaCargada(null)
@@ -317,6 +328,9 @@ export default function App() {
     setMemoria((prev) => prev.filter((m) => m.libro.mes !== mesViejo))
   }
 
+  const fijar = (cbu: string, categoria: string) => setFijas((prev) => ({ ...prev, [cbu]: categoria }))
+  const propias = informe?.cuentasPropias.filter((c) => c.segura) ?? []
+
   const archivos: PropsArchivos = {
     cargados,
     hojaDe,
@@ -394,7 +408,6 @@ export default function App() {
   const conError = cuentas.some((c) => c.avisos.some((a) => a.tono === 'error'))
   const hojas: { nombre: string; revisar: number; error: boolean }[] = [
     { nombre: RESUMEN, revisar: 0, error: conError },
-    { nombre: INFORME, revisar: 0, error: false },
     { nombre: CONSOLIDADO, revisar: pendientes, error: false },
     ...cuentas.map((c) => ({
       nombre: c.cuenta.hoja,
@@ -410,21 +423,24 @@ export default function App() {
       <header className="relative flex flex-wrap items-center gap-x-5 gap-y-2.5 px-1">
         <h1 className="text-[15px] font-semibold tracking-tight">Recaudación</h1>
         {selectorMes}
-        <p className="text-muted">
-          Cobranza del mes
-          <strong className="amount ml-2 text-[17px] font-semibold text-ink">$ {formatoARS(total)}</strong>
-        </p>
+        {/* El Resumen ya dice el total y lo que falta revisar. */}
+        {hoja.nombre !== RESUMEN && (
+          <p className="text-muted">
+            Cobranza del mes
+            <strong className="amount ml-2 text-[17px] font-semibold text-ink">$ {formatoARS(total)}</strong>
+          </p>
+        )}
         <div className="ml-auto flex flex-wrap items-center gap-2">
           {conProblema > 0 && (
             <button type="button" className="px-2 text-error underline underline-offset-4" onClick={() => setPanel(true)}>
               {conProblema === 1 ? '1 archivo con problemas' : `${conProblema} archivos con problemas`}
             </button>
           )}
-          {pendientes > 0 && (
+          {pendientes > 0 && hoja.nombre !== RESUMEN && (
             <button
               type="button"
               className="px-2 text-revisar underline underline-offset-4"
-              onClick={() => ir(CONSOLIDADO, { ...SIN_FILTROS, vista: 'revisar' })}
+              onClick={verPendientes}
             >
               {pendientes === 1 ? 'Falta 1 por revisar' : `Faltan ${pendientes} por revisar`}
             </button>
@@ -462,6 +478,12 @@ export default function App() {
               <TablaCuentas {...archivos} />
             </div>
             <Anteriores {...archivos} />
+            {propias.length > 0 && (
+              <details>
+                <summary className="text-muted">Cuentas propias ({propias.length})</summary>
+                <CuentasPropias cuentas={propias} categorias={categorias} onFijar={fijar} />
+              </details>
+            )}
           </section>
         )}
       </header>
@@ -486,41 +508,21 @@ export default function App() {
               onArchivos={archivos.onArchivos}
             />
           </>
-        ) : hoja.nombre === RESUMEN || hoja.nombre === INFORME ? (
-          <>
-            <h2 className="border-b border-line px-3.5 py-3.5 text-[15px] font-semibold">{hoja.nombre}</h2>
-            <div className="min-h-0 flex-1 overflow-auto p-4">
-              {hoja.nombre === INFORME ? (
-                <InformeCategorias
-                  cuentas={cuentas}
-                  onCategoria={(c) => {
-                    const otras = new Set([SALDO_INICIAL, ...filas.map((f) => f.categoria ?? '')])
-                    otras.delete(c)
-                    ir(CONSOLIDADO, { ...SIN_FILTROS, ocultos: otras.size ? { categoria: [...otras] } : {} })
-                  }}
-                />
-              ) : (
-                <div className="grid items-start gap-4 xl:grid-cols-2">
-                  <Resumen cuentas={cuentas} onCuenta={ir} />
-                  <div className="flex min-w-0 flex-col gap-4">
-                    <Controles
-                      cambios={informe.cambios}
-                      sinPar={sinPar}
-                      propias={informe.cuentasPropias}
-                      categorias={categorias}
-                      onFijar={(cbu, c) => setFijas((prev) => ({ ...prev, [cbu]: c }))}
-                      onCategoria={(id, c) => cambiar([[id, c]])}
-                    />
-                  </div>
-                </div>
-              )}
-            </div>
-            <p className="order-last border-t border-line px-3.5 py-[7px] text-xs font-normal text-muted">
-              {hoja.nombre === INFORME
-                ? 'Tocá un Concepto2 para ver sus movimientos.'
-                : 'Tocá un banco para abrir su hoja.'}
-            </p>
-          </>
+        ) : hoja.nombre === RESUMEN ? (
+          <Resumen
+            cuentas={cuentas}
+            mes={informe.mes}
+            pendientes={pendientes}
+            sinPar={sinPar}
+            dudosas={informe.cuentasPropias.filter((c) => !c.segura)}
+            categorias={categorias}
+            onPendientes={verPendientes}
+            onCuenta={ir}
+            onConcepto={(c) => verMovimientos((x) => x === c)}
+            onDia={(dia) => verMovimientos(esCobranza, dia)}
+            onFijar={fijar}
+            onCategoria={(id, c) => cambiar([[id, c]])}
+          />
         ) : (
           <Planilla
             key={`${informe.mes}-${hoja.visita}`}
