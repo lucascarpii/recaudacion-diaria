@@ -41,7 +41,7 @@ function Campo({ hoja, valor, onSaldo }: { hoja: string; valor: number | null; o
   )
 }
 
-/** Compara cada cuenta con el saldo del home banking (o la imagen del contador). */
+/** Compara cada cuenta con el saldo del home banking. */
 export function SaldosBanco({ controles, sinInicial, deBanco, onSaldo, onUsarInicial }: Props) {
   const cargados = controles.filter((c) => c.banco !== null)
   const malos = cargados.filter((c) => c.diferencia !== 0)
@@ -50,7 +50,7 @@ export function SaldosBanco({ controles, sinInicial, deBanco, onSaldo, onUsarIni
       <h3 className="text-[15px] font-semibold">Saldos contra el banco</h3>
       <p className="mt-1 mb-3 font-normal text-muted">
         {!cargados.length
-          ? 'Cargá el saldo que ves en cada home banking (o el de la imagen del contador) y se compara con la planilla.'
+          ? 'Cargá el saldo de cada cuenta en el banco y se compara con la planilla.'
           : malos.length
             ? `${malos.length === 1 ? '1 cuenta no da' : `${malos.length} cuentas no dan`} con el banco.`
             : 'Todas las cuentas cargadas dan con el banco.'}

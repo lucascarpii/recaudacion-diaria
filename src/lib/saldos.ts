@@ -24,7 +24,7 @@ export function guardarSaldos(s: SaldosBanco) {
 
 export type ControlSaldo = {
   hoja: string
-  /** Lo que informo el banco (home banking o imagen del contador). */
+  /** Lo que informo el banco (home banking). */
   banco: number | null
   /** Saldo inicial mas movimientos, como queda en la planilla. */
   planilla: number | null
