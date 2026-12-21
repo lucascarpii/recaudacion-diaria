@@ -247,6 +247,17 @@ export function armarInforme(
           motivo: `Figuraba como ${cat}, pero este texto casi siempre es ${habitual}`,
           anterior: cat,
         }
+      // Lo que ya estaba cargado tambien se controla contra el concepto del banco. No se cambia
+      // nada: la etiqueta queda como estaba y se pide confirmarla o corregirla.
+      const segun = ap.segunConcepto(cuenta.formato, m)
+      if (segun && normalizar(segun.categoria) !== normalizar(cat))
+        return {
+          ...comun,
+          categoria: cat,
+          estado: 'revisar',
+          motivo: `Figura como ${cat}, pero ${segun.tuya ? 'tu lista de conceptos' : 'el concepto del banco'} indica ${segun.categoria}`,
+          anterior: null,
+        }
       return { ...comun, categoria: cat, estado: 'previa', motivo: 'Ya estaba categorizado', anterior: null }
     })
 

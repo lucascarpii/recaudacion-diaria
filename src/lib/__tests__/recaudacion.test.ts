@@ -262,3 +262,28 @@ describe('mes de trabajo', () => {
     expect(c.avisos).toEqual([])
   })
 })
+
+describe('control de lo que ya estaba categorizado', () => {
+  const gasto = (dia: string, cpbte: number, concepto: string, cat: string): Mov =>
+    ({ dia, concepto, cpbte, monto: -50, cod: 3, cat })
+  const l = libro('l', {
+    'Cre 184-1': [
+      gasto('2030-05-02', 1, 'Impuesto Ley 25.413 s/Creditos', 'Pagos'),
+      gasto('2030-05-03', 2, 'Impuesto Ley 25.413 s/Debitos', 'Ley 25413'),
+      gasto('2030-05-06', 3, 'Concepto que la lista no conoce', 'Pagos'),
+    ],
+  })
+  const filas = () => armarInforme([l], [], '2030-05').cuentas[0].filas
+
+  it('marca la etiqueta que no coincide con el concepto del banco, sin cambiarla', () => {
+    expect(filas()[0]).toMatchObject({
+      categoria: 'Pagos',
+      estado: 'revisar',
+      motivo: 'Figura como Pagos, pero el concepto del banco indica Ley 25413',
+    })
+  })
+
+  it('deja como estaban las que coinciden o que la lista no conoce', () => {
+    expect(filas().slice(1).map((f) => f.estado)).toEqual(['previa', 'previa'])
+  })
+})

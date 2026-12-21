@@ -39,6 +39,11 @@ export type Aprendido = {
   predecir: (formato: Formato, hoja: string, m: Movimiento) => Prediccion
   /** Categoria abrumadoramente usada para este mismo texto, o null. */
   habitual: (formato: Formato, m: Movimiento) => string | null
+  /**
+   * Lo que dice el concepto del banco segun la lista de conceptos, solo si no deja dudas:
+   * sin pedir revision y sin ser plata propia, que se resuelve por la cuenta de enfrente.
+   */
+  segunConcepto: (formato: Formato, m: Movimiento) => { categoria: string; tuya: boolean } | null
 }
 
 const sinNumeros = (s: string) => normalizar(s).replace(/\d+/g, '#')
@@ -232,6 +237,12 @@ export function aprender(
     return g && g.total >= 20 && g.n / g.total >= 0.95 ? g.cat : null
   }
 
+  const segunConcepto = (formato: Formato, m: Movimiento) => {
+    if (esPropio(m)) return null
+    const r = regla(formato, m)
+    return r?.segura && r.categoria ? { categoria: canonica(r.categoria), tuya: Boolean(r.tuya) } : null
+  }
+
   return {
     categorias: [...new Set([...nombre].filter(([k]) => !k.startsWith('saldo inicial')).map(([, v]) => v))].sort(
       (a, b) => a.localeCompare(b, 'es'),
@@ -241,5 +252,6 @@ export function aprender(
     cuentasPropias: [...propias.values()],
     predecir,
     habitual,
+    segunConcepto,
   }
 }
