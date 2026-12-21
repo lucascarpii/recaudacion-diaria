@@ -1,6 +1,6 @@
 import { useState } from 'react'
 
-import type { ControlSaldo, SaldosBanco as Saldos } from '../lib/saldos'
+import type { ControlSaldo } from '../lib/saldos'
 import { aCentavos, formatoARS } from '../lib/texto'
 
 type Props = {
