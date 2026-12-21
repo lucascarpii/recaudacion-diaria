@@ -277,6 +277,12 @@
   html[data-compacto] .toolbar h2 {
     @apply text-[13px];
   }
+  html[data-compacto] .detalle {
+    @apply min-h-6;
+  }
+  html[data-compacto] .detalle span:last-child, html[data-compacto] .detalle > span:nth-child(2) {
+    @apply py-0.5;
+  }
   html[data-compacto] .grilla th {
     @apply h-[26px] text-xs;
   }

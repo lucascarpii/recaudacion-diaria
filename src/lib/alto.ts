@@ -1,5 +1,5 @@
 /** Alto de las filas de la planilla, en px. La letra y los margenes los ajusta .grilla en index.css. */
-export const ALTOS = { amplias: 32, medianas: 28, chicas: 24 }
+export const ALTOS = { amplias: 32, medianas: 28, chicas: 24, minimas: 20 }
 export type Alto = keyof typeof ALTOS
 
 const CLAVE = 'recaudacion.filas'

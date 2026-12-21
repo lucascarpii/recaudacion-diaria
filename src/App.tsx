@@ -21,7 +21,7 @@ import { esLibro, leerExtracto, leerLibro } from './lib/leer'
 import { escribirLista, esLista, leerLista } from './lib/listaExcel'
 import type { Recordado } from './lib/memoria'
 import { olvidar, recordados, recordar } from './lib/memoria'
-import { descargadoEl, mesDeTrabajo, mesesDe, ultimosMeses } from './lib/mes'
+import { descargadoEl, mesDeTrabajo, mesesPosibles } from './lib/mes'
 import type { Cambio, Consulta } from './lib/planilla'
 import { cobranzaTotal, esCobranza, renglonesDe, SALDO_INICIAL, SIN_FILTROS } from './lib/planilla'
 import { plantilla } from './lib/plantilla'
@@ -143,13 +143,14 @@ export default function App() {
     [libros, extractos, manual],
   )
   const mesDetectado = useMemo(() => mesDeTrabajo(extractos) ?? libros[0]?.mes ?? null, [extractos, libros])
-  const mes = mesElegido ?? mesDetectado
-  const meses = useMemo(() => {
-    const ultimo = [mesDetectado ?? '', ...mesesDe(extractos.map((e) => e.extracto)), ...libros.map((l) => l.mes)]
-      .sort()
-      .at(-1)
-    return ultimo ? ultimosMeses(ultimo) : []
-  }, [extractos, libros, mesDetectado])
+  /** Solo los meses que traen los extractos: de ahi se elige, y no antes de subirlos. */
+  const meses = useMemo(() => mesesPosibles(extractos.map((e) => e.extracto)), [extractos])
+  const decidido = mesElegido !== null && meses.includes(mesElegido)
+  const mes = decidido
+    ? mesElegido
+    : meses.length && mesDetectado && !meses.includes(mesDetectado)
+      ? meses[0]
+      : mesDetectado
 
   const informe = useMemo(() => {
     if (!mes) return null
@@ -389,15 +390,19 @@ export default function App() {
     onOlvidar: olvidarMes,
   }
 
-  const selectorMes = mes && (
+  const selectorMes = mes && meses.length > 0 && (
     <label className="flex items-center gap-2 text-muted">
       {abierta ? 'Mes' : 'Mes de trabajo'}
-      <Selector
-        className="min-w-36 font-medium text-ink"
-        valor={mes}
-        opciones={meses.map((m) => ({ valor: m, texto: etiquetaMes(m) }))}
-        onElegir={setMesElegido}
-      />
+      {meses.length === 1 ? (
+        <span className="font-medium text-ink">{etiquetaMes(mes)}</span>
+      ) : (
+        <Selector
+          className="min-w-36 font-medium text-ink"
+          valor={mes}
+          opciones={meses.map((m) => ({ valor: m, texto: etiquetaMes(m) }))}
+          onElegir={setMesElegido}
+        />
+      )}
     </label>
   )
 
@@ -416,6 +421,22 @@ export default function App() {
           </h1>
           {selectorMes}
         </header>
+        {mes && meses.length > 1 && !decidido && (
+          <section aria-label="Elegir el mes" className="card flex flex-wrap items-center gap-x-5 gap-y-3 px-5 py-4">
+            <div className="min-w-0 flex-1">
+              <h2 className="text-sm font-semibold">¿Qué mes querés trabajar?</h2>
+              <p className="font-normal text-muted">Los extractos traen movimientos de {meses.length} meses.</p>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {meses.map((m) => (
+                <button key={m} type="button" className={m === mes ? 'btn-dark' : 'btn'} onClick={() => setMesElegido(m)}>
+                  {etiquetaMes(m)}
+                  {m === mes && <span className="font-normal opacity-75">sugerido</span>}
+                </button>
+              ))}
+            </div>
+          </section>
+        )}
         <div className="grid items-stretch gap-5 md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
           <div className="flex min-w-0 flex-col gap-4">
             <Soltar grande leyendo={leyendo} onArchivos={archivos.onArchivos} />

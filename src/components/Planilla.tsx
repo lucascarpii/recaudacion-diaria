@@ -2,6 +2,7 @@ import type { ClipboardEvent, KeyboardEvent, MouseEvent } from 'react'
 import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { sileo } from 'sileo'
 
+import { ANCHO_MIN, guardarAnchos, leerAnchos } from '../lib/anchos'
 import type { Alto } from '../lib/alto'
 import { ALTOS, guardarAlto, leerAlto } from '../lib/alto'
 import type { Aviso } from '../lib/armar'
@@ -106,6 +107,7 @@ export function Planilla(p: Props) {
   const [abierto, setAbierto] = useState<Abierto | null>(null)
   const [vista, setVista] = useState({ arriba: 0, alto: 800 })
   const [filas, setFilas] = useState(leerAlto)
+  const [anchos, setAnchos] = useState(leerAnchos)
   const ALTO = ALTOS[filas]
   const caja = useRef<HTMLDivElement>(null)
   const buscador = useRef<HTMLInputElement>(null)
@@ -158,6 +160,32 @@ export function Planilla(p: Props) {
     if (primera.current !== null) caja.current!.scrollTop = primera.current * ALTO
     primera.current = null
   }, [ALTO])
+  /** Arrastrar el borde derecho del encabezado cambia el ancho de esa columna; doble clic lo devuelve al de siempre. */
+  const estirar = (clave: string, e: MouseEvent<HTMLElement>) => {
+    e.preventDefault()
+    e.stopPropagation()
+    const x0 = e.clientX
+    const w0 = e.currentTarget.parentElement!.getBoundingClientRect().width
+    let ultimo = anchos
+    const mover = (m: globalThis.MouseEvent) => {
+      ultimo = { ...ultimo, [clave]: Math.max(ANCHO_MIN, Math.round(w0 + m.clientX - x0)) }
+      setAnchos(ultimo)
+    }
+    const soltar = () => {
+      window.removeEventListener('mousemove', mover)
+      window.removeEventListener('mouseup', soltar)
+      document.body.style.cursor = ''
+      guardarAnchos(ultimo)
+    }
+    document.body.style.cursor = 'col-resize'
+    window.addEventListener('mousemove', mover)
+    window.addEventListener('mouseup', soltar)
+  }
+  const restablecer = (clave: string) => {
+    const { [clave]: _, ...resto } = anchos
+    setAnchos(resto)
+    guardarAnchos(resto)
+  }
   const cambiarAlto = (a: Alto) => {
     primera.current = vista.arriba / ALTO
     setFilas(a)
@@ -542,7 +570,7 @@ export function Planilla(p: Props) {
         </div>
       )}
 
-      <div className="flex min-h-8 shrink-0 items-center border-b border-line">
+      <div className="detalle flex min-h-8 shrink-0 items-center border-b border-line">
         <span className="amount flex w-[52px] shrink-0 items-center justify-center self-stretch border-r border-line text-[11px] text-muted">
           {activo?.n}
         </span>
@@ -573,7 +601,12 @@ export function Planilla(p: Props) {
         onWheel={() => abierto && setAbierto(null)}
         onScroll={(e) => setVista({ arriba: e.currentTarget.scrollTop, alto: e.currentTarget.clientHeight })}
       >
-        <table className="grilla" data-filas={filas} aria-rowcount={visibles.length + 1}>
+        <table
+          className="grilla"
+          data-filas={filas}
+          aria-rowcount={visibles.length + 1}
+          style={{ minWidth: 52 + COLUMNAS.reduce((t, c) => t + (anchos[c.clave] ?? c.ancho ?? 196), 0) }}
+        >
           <thead>
             <tr>
               <th scope="col" style={{ width: 52 }}>
@@ -594,7 +627,7 @@ export function Planilla(p: Props) {
                   <th
                     key={c.clave}
                     scope="col"
-                    style={{ width: c.ancho }}
+                    style={{ width: anchos[c.clave] ?? c.ancho }}
                     aria-sort={orden > 0 ? 'ascending' : orden < 0 ? 'descending' : undefined}
                   >
                     <button
@@ -625,6 +658,13 @@ export function Planilla(p: Props) {
                         </svg>
                       )}
                     </button>
+                    <span
+                      aria-hidden
+                      title="Arrastrar para cambiar el ancho (doble clic: el de siempre)"
+                      className="absolute top-0 -right-1 z-20 h-full w-2 cursor-col-resize hover:bg-line"
+                      onMouseDown={(e) => estirar(c.clave, e)}
+                      onDoubleClick={(e) => (e.stopPropagation(), restablecer(c.clave))}
+                    />
                   </th>
                 )
               })}

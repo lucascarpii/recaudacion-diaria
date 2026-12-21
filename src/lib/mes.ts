@@ -42,3 +42,16 @@ export function ultimosMeses(mes: string): string[] {
   while (r.length < 12) r.push(diaAnterior(`${r[r.length - 1]}-01`).slice(0, 7))
   return r
 }
+
+/**
+ * Meses que tiene sentido ofrecer para trabajar: los que aparecen en la mayoria de los
+ * extractos (hay cuentas, como las de calfpay, que traen un año entero y no marcan el mes),
+ * y como mucho los 3 mas nuevos. Del mas nuevo al mas viejo.
+ */
+export function mesesPosibles(extractos: Extracto[], max = 3): string[] {
+  const todos = mesesDe(extractos)
+  if (extractos.length < 2) return todos.slice(0, max)
+  const minimo = Math.floor(extractos.length / 2) + 1
+  const comunes = todos.filter((m) => extractos.filter((e) => e.movimientos.some((x) => x.dia.startsWith(m))).length >= minimo)
+  return (comunes.length ? comunes : todos).slice(0, max)
+}
