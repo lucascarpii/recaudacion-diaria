@@ -55,6 +55,18 @@ const VISTAS: [Vista, string][] = [
   ['corregidos', 'Corregidos'],
 ]
 
+/** Cuantas lineas dibuja el icono de cada alto: cuanto mas chicas las filas, mas lineas. */
+const LINEAS: Record<Alto, number> = { amplias: 3, medianas: 4, chicas: 5 }
+
+const IconoFilas = ({ lineas }: { lineas: number }) => (
+  <svg aria-hidden viewBox="0 0 16 16" className="size-4" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round">
+    {Array.from({ length: lineas }, (_, i) => {
+      const y = 2.5 + (i * 11) / (lineas - 1)
+      return <path key={i} d={`M2.5 ${y}h11`} />
+    })}
+  </svg>
+)
+
 type Ancla = { x: number; y: number; alto: number }
 type Abierto =
   | { tipo: 'editar'; ancla: Ancla; inicial: string }
@@ -463,19 +475,21 @@ export function Planilla(p: Props) {
               {aConfirmar.length === 1 ? 'Confirmar sugerencia' : `Confirmar ${entero(aConfirmar.length)} sugerencias`}
             </button>
           )}
-          <select
-            className="field"
-            aria-label="Alto de las filas"
-            title="Alto de las filas"
-            value={filas}
-            onChange={(e) => cambiarAlto(e.target.value as Alto)}
-          >
-            {Object.keys(ALTOS).map((a) => (
-              <option key={a} value={a}>
-                Filas {a}
-              </option>
+          <div role="group" aria-label="Alto de las filas" className="inline-flex h-8 overflow-hidden rounded-lg border border-line">
+            {(Object.keys(ALTOS) as Alto[]).map((a) => (
+              <button
+                key={a}
+                type="button"
+                title={`Filas ${a}`}
+                aria-label={`Filas ${a}`}
+                aria-pressed={filas === a}
+                className="grid w-8 place-items-center text-muted hover:bg-hover aria-pressed:bg-hover aria-pressed:text-ink"
+                onClick={() => cambiarAlto(a)}
+              >
+                <IconoFilas lineas={LINEAS[a]} />
+              </button>
             ))}
-          </select>
+          </div>
           <button type="button" className="btn" disabled={!p.puedeDeshacer} title="Ctrl + Z" onClick={deshacer}>
             Deshacer
           </button>

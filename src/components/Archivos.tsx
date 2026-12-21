@@ -5,6 +5,7 @@ import { CUENTAS } from '../lib/bancos'
 import { aFechaAr, etiquetaMes } from '../lib/texto'
 import type { Extracto, Libro } from '../lib/tipos'
 import { NOMBRE_FORMATO } from '../lib/tipos'
+import { Selector } from './Selector'
 
 export type Cargado = { id: string; nombre: string } & (
   | { tipo: 'libro'; libro: Libro }
@@ -90,19 +91,17 @@ export function Pendientes({ cargados, hojaDe, onQuitar, onAsignar }: PropsArchi
             <p className="font-medium break-words">{c.nombre}</p>
             {c.tipo === 'error' && <p className="mt-1 text-error">{c.mensaje}</p>}
             {c.tipo === 'extracto' && (
-              <select
-                className="field mt-2 w-full"
-                value=""
-                onChange={(e) => onAsignar(c.id, e.target.value)}
-                aria-label={`Cuenta de ${c.nombre}`}
-              >
-                <option value="">{NOMBRE_FORMATO[c.extracto.formato]}: ¿de qué cuenta es?</option>
-                {CUENTAS.filter((x) => x.formato === c.extracto.formato).map(({ hoja }) => (
-                  <option key={hoja} value={hoja}>
-                    {hoja.trim()}
-                  </option>
-                ))}
-              </select>
+              <Selector
+                className="mt-2 w-full"
+                valor=""
+                vacio={`${NOMBRE_FORMATO[c.extracto.formato]}: ¿de qué cuenta es?`}
+                etiqueta={`Cuenta de ${c.nombre}`}
+                opciones={CUENTAS.filter((x) => x.formato === c.extracto.formato).map(({ hoja }) => ({
+                  valor: hoja,
+                  texto: hoja.trim(),
+                }))}
+                onElegir={(hoja) => onAsignar(c.id, hoja)}
+              />
             )}
           </div>
           <Quitar nombre={c.nombre} onQuitar={() => onQuitar(c.id)} />

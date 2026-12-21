@@ -5,6 +5,7 @@ import { Anteriores, Pendientes, Soltar, TablaCuentas } from './components/Archi
 import { Conceptos } from './components/Conceptos'
 import { CuentasPropias } from './components/Controles'
 import { Planilla } from './components/Planilla'
+import { Selector } from './components/Selector'
 import { Resumen } from './components/Resumen'
 import type { Aviso, CuentaArmada } from './lib/armar'
 import { armarInforme, pasesSinPar, reconocerCuenta } from './lib/armar'
@@ -348,13 +349,12 @@ export default function App() {
   const selectorMes = mes && (
     <label className="flex items-center gap-2 text-muted">
       {abierta ? 'Mes' : 'Mes de trabajo'}
-      <select className="field font-medium text-ink" value={mes} onChange={(e) => setMesElegido(e.target.value)}>
-        {meses.map((m) => (
-          <option key={m} value={m}>
-            {etiquetaMes(m)}
-          </option>
-        ))}
-      </select>
+      <Selector
+        className="min-w-36 font-medium text-ink"
+        valor={mes}
+        opciones={meses.map((m) => ({ valor: m, texto: etiquetaMes(m) }))}
+        onElegir={setMesElegido}
+      />
     </label>
   )
 

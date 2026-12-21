@@ -2,6 +2,7 @@ import { useState } from 'react'
 
 import type { Condicion, Consulta, Operador, Renglon } from '../lib/planilla'
 import { COLUMNAS, consultar, limiteDe, valoresDe } from '../lib/planilla'
+import { Selector } from './Selector'
 
 type Props = {
   columna: (typeof COLUMNAS)[number]
@@ -106,18 +107,13 @@ export function FiltroColumna({ columna, renglones, consulta, onConsulta, onCerr
 
       <div className="mt-[5px] flex flex-col gap-1.5 border-t border-line px-1 pt-2 pb-1.5">
         {columna.importe && (
-          <select
-            aria-label="Condición"
-            className="field w-full"
-            value={condicion.op}
-            onChange={(e) => condicionar({ op: e.target.value as Operador, b: '' })}
-          >
-            {OPERADORES.map(([op, nombre]) => (
-              <option key={op} value={op}>
-                {nombre}
-              </option>
-            ))}
-          </select>
+          <Selector
+            etiqueta="Condición"
+            className="w-full"
+            valor={condicion.op}
+            opciones={OPERADORES.map(([op, texto]) => ({ valor: op, texto }))}
+            onElegir={(op) => condicionar({ op, b: '' })}
+          />
         )}
         {esFecha ? (
           (['a', 'b'] as const).map((cual) => {

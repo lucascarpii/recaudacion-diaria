@@ -6,6 +6,7 @@ import { claveDe } from '../lib/conceptos'
 import { aCentavos, normalizar } from '../lib/texto'
 import type { Formato } from '../lib/tipos'
 import { NOMBRE_FORMATO } from '../lib/tipos'
+import { Selector } from './Selector'
 import { SelectorCategoria } from './SelectorCategoria'
 
 type Props = {
@@ -75,20 +76,24 @@ export function EditarConcepto({ original, lista, categorias, probar, onGuardar,
         <div className="grid grid-cols-2 gap-3">
           <label className="flex flex-col gap-1.5 text-muted">
             Banco
-            <select className="field text-ink" value={formato} onChange={(e) => setFormato(e.target.value as Formato)}>
-              {Object.entries(NOMBRE_FORMATO).map(([f, n]) => (
-                <option key={f} value={f}>
-                  {n}
-                </option>
-              ))}
-            </select>
+            <Selector
+              className="text-ink"
+              valor={formato}
+              opciones={Object.entries(NOMBRE_FORMATO).map(([f, n]) => ({ valor: f as Formato, texto: n }))}
+              onElegir={setFormato}
+            />
           </label>
           <label className="flex flex-col gap-1.5 text-muted">
             Movimiento
-            <select className="field text-ink" value={signo} onChange={(e) => setSigno(e.target.value as Signo)}>
-              <option value="-">Débito</option>
-              <option value="+">Crédito</option>
-            </select>
+            <Selector
+              className="text-ink"
+              valor={signo}
+              opciones={[
+                { valor: '-', texto: 'Débito' },
+                { valor: '+', texto: 'Crédito' },
+              ]}
+              onElegir={setSigno}
+            />
           </label>
         </div>
         <div className="flex flex-col gap-1.5">
@@ -96,10 +101,16 @@ export function EditarConcepto({ original, lista, categorias, probar, onGuardar,
             Si el concepto del banco
           </label>
           <div className="flex gap-2">
-            <select aria-label="Cómo se compara" className="field" value={modo} onChange={(e) => setModo(e.target.value as Modo)}>
-              <option value="empieza">Empieza con</option>
-              <option value="contiene">Contiene</option>
-            </select>
+            <Selector
+              etiqueta="Cómo se compara"
+              className="w-36"
+              valor={modo}
+              opciones={[
+                { valor: 'empieza', texto: 'Empieza con' },
+                { valor: 'contiene', texto: 'Contiene' },
+              ]}
+              onElegir={setModo}
+            />
             <input
               id="texto-concepto"
               ref={entrada}
@@ -119,20 +130,19 @@ export function EditarConcepto({ original, lista, categorias, probar, onGuardar,
           <SelectorCategoria valor={categoria} categorias={categorias} etiqueta="Concepto2" onElegir={setCategoria} />
         </div>
         <div className="flex flex-col gap-1.5">
-          <label htmlFor="preguntar-concepto" className="text-muted">
-            ¿Pedir que lo revises?
-          </label>
+          <span className="text-muted">¿Pedir que lo revises?</span>
           <div className="flex items-center gap-2">
-            <select
-              id="preguntar-concepto"
-              className="field"
-              value={preguntar}
-              onChange={(e) => setPreguntar(e.target.value)}
-            >
-              <option value="no">No, ponerlo solo</option>
-              <option value="siempre">Siempre</option>
-              <option value="importe">Si supera un importe</option>
-            </select>
+            <Selector
+              etiqueta="Pedir que lo revises"
+              className="w-52"
+              valor={preguntar}
+              opciones={[
+                { valor: 'no', texto: 'No, ponerlo solo' },
+                { valor: 'siempre', texto: 'Siempre' },
+                { valor: 'importe', texto: 'Si supera un importe' },
+              ]}
+              onElegir={setPreguntar}
+            />
             {preguntar === 'importe' && (
               <input
                 aria-label="Importe en pesos"

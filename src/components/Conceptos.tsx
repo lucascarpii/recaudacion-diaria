@@ -8,6 +8,7 @@ import type { Formato } from '../lib/tipos'
 import { NOMBRE_FORMATO } from '../lib/tipos'
 import { Categoria } from './Categoria'
 import { EditarConcepto } from './EditarConcepto'
+import { Selector } from './Selector'
 
 type Props = {
   cambios: Cambios
@@ -95,14 +96,13 @@ export function Conceptos(p: Props) {
             {nombre} <span className="amount opacity-70">{n}</span>
           </button>
         ))}
-        <select aria-label="Banco" className="field" value={banco} onChange={(e) => setBanco(e.target.value as Formato | '')}>
-          <option value="">Todos los bancos</option>
-          {BANCOS.map((f) => (
-            <option key={f} value={f}>
-              {NOMBRE_FORMATO[f]}
-            </option>
-          ))}
-        </select>
+        <Selector
+          etiqueta="Banco"
+          className="min-w-44"
+          valor={banco}
+          opciones={[{ valor: '', texto: 'Todos los bancos' }, ...BANCOS.map((f) => ({ valor: f, texto: NOMBRE_FORMATO[f] }))]}
+          onElegir={setBanco}
+        />
         <input
           type="search"
           aria-label="Buscar concepto"
