@@ -22,6 +22,7 @@ import {
 import { formatoARS } from '../lib/texto'
 import { Avisos } from './Avisos'
 import { Categoria } from './Categoria'
+import { EditarSaldo } from './EditarSaldo'
 import { ElegirCategoria } from './ElegirCategoria'
 import { FiltroColumna } from './FiltroColumna'
 import { Flotante } from './Flotante'
@@ -38,6 +39,8 @@ type Props = {
   categorias: { nombre: string; veces: number }[]
   puedeDeshacer: boolean
   onCambiar: (cambios: Cambio[]) => void
+  /** Un saldo inicial puesto a mano; null vuelve al calculado. */
+  onInicial: (hoja: string, centavos: number | null) => void
   onDeshacer: () => void
 }
 
@@ -69,6 +72,7 @@ const IconoFilas = ({ lineas }: { lineas: number }) => (
 type Ancla = { x: number; y: number; alto: number }
 type Abierto =
   | { tipo: 'editar'; ancla: Ancla; inicial: string }
+  | { tipo: 'saldo'; ancla: Ancla; inicial: string; hoja: string }
   | { tipo: 'menu'; ancla: Ancla }
   | { tipo: 'filtro'; ancla: Ancla; columna: number }
 
@@ -218,9 +222,32 @@ export function Planilla(p: Props) {
     mostrar(b, d)
   }
 
+  const SALDO = COLUMNAS.findIndex((c) => c.clave === 'saldo')
+
+  /** El saldo inicial no viene del banco: se puede poner a mano. */
+  const editarInicial = (tecla: string) => {
+    if (!activo?.inicial) return
+    mostrar(sel.b, SALDO)
+    setMarca({ a: sel.b, b: sel.b, c: SALDO, d: SALDO })
+    const el = caja.current!
+    const ancla = {
+      x: titulos()[SALDO + 1].left,
+      y: el.getBoundingClientRect().top + CABECERA + sel.b * ALTO - el.scrollTop,
+      alto: ALTO,
+    }
+    setAbierto({ tipo: 'saldo', ancla, hoja: activo.fila.hoja, inicial: tecla || formatoARS(activo.fila.saldo) })
+  }
+
+  const ponerInicial = (hoja: string, centavos: number | null) => {
+    cerrar()
+    p.onInicial(hoja, centavos)
+    setMensaje(centavos === null ? 'El saldo inicial vuelve al calculado.' : 'Saldo inicial cambiado.')
+  }
+
   const editar = (inicial: string) => {
     if (!activo) return
-    if (elegidos.every((r) => r.inicial)) return setMensaje('El saldo inicial no lleva categoría.')
+    if (elegidos.length === 1 && activo.inicial) return editarInicial(inicial)
+    if (elegidos.every((r) => r.inicial)) return setMensaje('El saldo inicial se cambia de a uno.')
     mostrar(sel.b, EDITABLE)
     setMarca({ a: sel.a, b: sel.b, c: EDITABLE, d: EDITABLE })
     const el = caja.current!
@@ -345,7 +372,8 @@ export function Planilla(p: Props) {
     if (pasos[k]) mover(...pasos[k], e.shiftKey)
     else if (ctrl && atajos[k]) atajos[k]()
     else if (k === 'Enter' || k === 'F2') editar('')
-    else if (escribe && soloCategoria) editar(e.key.trim())
+    else if (escribe && (soloCategoria || (elegidos.length === 1 && activo?.inicial && /[\d$,.-]/.test(e.key))))
+      editar(e.key.trim())
     else if (escribe) setMensaje('Esa columna viene del banco. Lo que se edita es Concepto2.')
     else return
     e.preventDefault()
@@ -685,9 +713,22 @@ export function Planilla(p: Props) {
           />
         </Flotante>
       )}
+      {abierto?.tipo === 'saldo' && (
+        <Flotante ancla={abierto.ancla} ancho={264} etiqueta="Cambiar saldo inicial" onCerrar={cerrar}>
+          <EditarSaldo
+            etiqueta="Saldo inicial"
+            inicial={abierto.inicial}
+            onGuardar={(c) => ponerInicial(abierto.hoja, c)}
+          />
+        </Flotante>
+      )}
       {abierto?.tipo === 'menu' && (
         <Flotante ancla={abierto.ancla} ancho={250} etiqueta="Acciones" onCerrar={cerrar}>
-          <Accion nombre="Cambiar Concepto2" atajo="Enter" onHacer={() => editar('')} />
+          <Accion
+            nombre={elegidos.length === 1 && activo?.inicial ? 'Cambiar saldo inicial' : 'Cambiar Concepto2'}
+            atajo="Enter"
+            onHacer={() => editar('')}
+          />
           {confirmables(elegidos).length > 0 && (
             <Accion nombre="Confirmar sugerencia" atajo="Ctrl + Enter" onHacer={() => (cerrar(), confirmarElegidos())} />
           )}

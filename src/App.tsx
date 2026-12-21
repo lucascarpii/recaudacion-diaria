@@ -570,6 +570,7 @@ export default function App() {
             categorias={veces}
             puedeDeshacer={historia.length > 0}
             onCambiar={cambiar}
+            onInicial={usarInicial}
             onDeshacer={deshacer}
           />
         )}
