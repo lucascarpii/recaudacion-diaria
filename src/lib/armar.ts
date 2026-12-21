@@ -201,19 +201,13 @@ export function armarInforme(
 
     let crudos: Movimiento[] = (mios.length ? unir(mios) : previos).filter((m) => m.dia.startsWith(mes))
     // Sin extracto no hubo movimientos nuevos: vale lo que ya estaba informado.
-    if (!mios.length)
-      avisos.push({
-        tono: 'neutral',
-        texto: previos.length ? 'Sin extracto: quedan los movimientos que ya estaban.' : 'Sin extracto: sin movimientos.',
-      })
-    else if (!mios.some((e) => e.movimientos.some((m) => m.dia < mes))) {
+    if (mios.length && !mios.some((e) => e.movimientos.some((m) => m.dia < mes))) {
       // No trae nada anterior al mes, asi que puede no arrancar el dia 1 (algunos
       // bancos solo dan los ultimos movimientos). Lo que falte sale de lo ya informado.
       const desde = crudos.reduce((a, m) => (m.dia < a ? m.dia : a), '9999')
       const antes = previos.filter((m) => m.dia < desde)
       if (antes.length) {
         crudos = [...antes, ...crudos]
-        avisos.push({ tono: 'neutral', texto: 'El principio del mes se completó con lo ya informado.' })
       } else if (crudos.length && desde > `${mes}-03`)
         avisos.push({ tono: 'neutral', texto: `El extracto trae movimientos desde el ${aFechaAr(desde)}.` })
     }

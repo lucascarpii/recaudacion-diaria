@@ -6,7 +6,9 @@ import type { CuentaPropia } from '../lib/clasificar'
 import type { BancoResumen, DatosResumen, DiaResumen } from '../lib/resumen'
 import { escala, resumir, variacion } from '../lib/resumen'
 import { diaAnterior, formatoARS } from '../lib/texto'
+import type { ControlSaldo } from '../lib/saldos'
 import { CuentasPropias, PasesSinPar } from './Controles'
+import { SaldosBanco } from './SaldosBanco'
 
 type Props = {
   cuentas: CuentaArmada[]
@@ -21,6 +23,11 @@ type Props = {
   onDia: (dia: string) => void
   onFijar: (cbu: string, categoria: string) => void
   onCategoria: (id: string, categoria: string) => void
+  controles: ControlSaldo[]
+  sinInicial: Set<string>
+  deBanco: Set<string>
+  onSaldo: (hoja: string, centavos: number | null) => void
+  onUsarInicial: (hoja: string, centavos: number | null) => void
 }
 
 const fecha = (dia: string) => new Date(`${dia}T00:00:00Z`)
@@ -110,9 +117,7 @@ export function Resumen(p: Props) {
               {formatoARS(datos.salidas.reduce((a, s) => a + s.importe, 0))}
             </span>
           </div>
-          <p className="mt-1 mb-3 font-normal text-muted">
-            {datos.salidas.length ? 'Tocá un concepto para ver sus movimientos.' : 'Todavía no salió nada este mes.'}
-          </p>
+          <p className="mt-1 mb-3 font-normal text-muted">{!datos.salidas.length && 'Todavía no salió nada este mes.'}</p>
           {datos.salidas.length > 0 && (
             <div className="barras salidas h-6 text-xs text-muted" aria-hidden="true">
               <span>Concepto2</span>
@@ -142,6 +147,16 @@ export function Resumen(p: Props) {
           )}
         </section>
       </div>
+
+      <div className="mt-12 flex flex-wrap gap-x-16 gap-y-12">
+        <SaldosBanco
+          controles={p.controles}
+          sinInicial={p.sinInicial}
+          deBanco={p.deBanco}
+          onSaldo={p.onSaldo}
+          onUsarInicial={p.onUsarInicial}
+        />
+      </div>
     </div>
   )
 }
@@ -162,11 +177,7 @@ function Cobranza({ datos, ...p }: Props & { datos: DatosResumen }) {
         {enteros}
         <span className="text-[.48em] tracking-tight text-muted">,{centavos}</span>
       </p>
-      <p className="mt-3.5 font-normal text-muted">
-        {ultimo
-          ? `En pesos, hasta el ${nombreDia(ultimo.dia)}. ${cobros(datos.cobros)}.`
-          : 'Todavía no hay cobranza este mes.'}
-      </p>
+      {!ultimo && <p className="mt-3.5 font-normal text-muted">Todavía no hay cobranza este mes.</p>}
       {ultimo && <UltimosDias ultimo={ultimo} previo={previo} />}
       <Novedades saldosOk={datos.saldosOk} {...p} />
     </section>

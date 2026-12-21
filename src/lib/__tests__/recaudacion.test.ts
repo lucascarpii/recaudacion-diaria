@@ -110,14 +110,14 @@ describe('informe del mes', () => {
     const corto = { ...e, movimientos: e.movimientos.filter((m) => m.cpbte !== '1') }
     const r = armarInforme([base], [{ extracto: corto, hoja: 'Cre 184-1' }], '2030-05').cuentas[0]
     expect(r.filas).toHaveLength(4)
-    expect(r.avisos.map((a) => a.tono)).toEqual(['neutral'])
+    expect(r.avisos).toEqual([])
   })
 
   it('si falta un extracto quedan los movimientos que ya estaban', () => {
     const dos = libro('dos', { 'Cre 184-1': previos, 'Cre 597-2': [cobro('2030-05-02', 50, 9)] })
     const r = armarInforme([dos], [{ extracto: extracto('e.xls', previos), hoja: 'Cre 184-1' }], '2030-05')
     expect(r.cuentas[1].filas).toHaveLength(1)
-    expect(r.cuentas[1].avisos.map((a) => a.tono)).toEqual(['neutral'])
+    expect(r.cuentas[1].avisos).toEqual([])
     expect(r.cambios).toEqual([])
   })
 

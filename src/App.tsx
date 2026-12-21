@@ -22,6 +22,8 @@ import { descargadoEl, mesDeTrabajo, mesesDe, ultimosMeses } from './lib/mes'
 import type { Cambio, Consulta } from './lib/planilla'
 import { cobranzaTotal, esCobranza, renglonesDe, SALDO_INICIAL, SIN_FILTROS } from './lib/planilla'
 import { plantilla } from './lib/plantilla'
+import type { SaldosBanco } from './lib/saldos'
+import { controlarSaldos, guardarSaldos, leerSaldos } from './lib/saldos'
 import { aplicarTema, guardarTema, leerTema } from './lib/tema'
 import { etiquetaMes, formatoARS } from './lib/texto'
 import type { Libro } from './lib/tipos'
@@ -101,9 +103,13 @@ export default function App() {
   const [panel, setPanel] = useState(false)
   const [encima, setEncima] = useState(false)
   const [tema, setTema] = useState(leerTema)
+  /** Saldo del home banking de cada cuenta, y los saldos iniciales que se tomaron de ahi. */
+  const [saldos, setSaldos] = useState<SaldosBanco>(leerSaldos)
+  const [inicialesBanco, setInicialesBanco] = useState<Record<string, number>>({})
 
   useEffect(() => aplicarTema(tema), [tema])
   useEffect(() => guardarFijas(fijas), [fijas])
+  useEffect(() => guardarSaldos(saldos), [saldos])
   useEffect(() => {
     void recordados().then((rs) => setMemoria(abrirMemoria(rs)))
   }, [])
@@ -140,7 +146,6 @@ export default function App() {
       .at(-1)
     return ultimo ? ultimosMeses(ultimo) : []
   }, [extractos, libros, mesDetectado])
-  const base = libros.find((l) => l.mes === mes) ?? null
 
   const informe = useMemo(() => {
     if (!mes) return null
@@ -153,14 +158,40 @@ export default function App() {
 
   const cuentas = useMemo(
     (): CuentaArmada[] =>
-      informe?.cuentas.map((c) => ({
+      informe?.cuentas.map((c) => {
+        const inicial = inicialesBanco[c.cuenta.hoja]
+        return {
         ...c,
+        ...(inicial === undefined
+          ? {}
+          : {
+              saldoInicial: inicial,
+              sinInicial: false,
+              avisos: c.avisos.filter((a) => !a.texto.startsWith('Falta el saldo inicial')),
+            }),
         filas: c.filas.map((f) =>
           elegidas[f.id] ? { ...f, categoria: elegidas[f.id], estado: 'previa', motivo: 'Elegido por vos' } : f,
         ),
-      })) ?? [],
-    [informe, elegidas],
+        }
+      }) ?? [],
+    [informe, elegidas, inicialesBanco],
   )
+  const controles = useMemo(() => controlarSaldos(cuentas, saldos), [cuentas, saldos])
+  const hojasSinInicial = useMemo(
+    () => new Set(informe?.cuentas.filter((c) => c.sinInicial).map((c) => c.cuenta.hoja)),
+    [informe],
+  )
+  const hojasDeBanco = useMemo(() => new Set(Object.keys(inicialesBanco)), [inicialesBanco])
+  const cargarSaldo = (hoja: string, centavos: number | null) =>
+    setSaldos((prev) => {
+      const { [hoja]: _, ...resto } = prev
+      return centavos === null ? resto : { ...resto, [hoja]: centavos }
+    })
+  const usarInicial = (hoja: string, centavos: number | null) =>
+    setInicialesBanco((prev) => {
+      const { [hoja]: _, ...resto } = prev
+      return centavos === null ? resto : { ...resto, [hoja]: centavos }
+    })
   const filas = useMemo(() => cuentas.flatMap((c) => c.filas), [cuentas])
   const sinPar = useMemo(() => pasesSinPar(cuentas), [cuentas])
   const categorias = useMemo(
@@ -337,7 +368,6 @@ export default function App() {
     hojaDe,
     cuentas,
     memoria: memoria.filter((m) => libros.includes(m.libro)),
-    base,
     mes,
     leyendo,
     onArchivos: (fs) => void agregar(fs),
@@ -522,6 +552,11 @@ export default function App() {
             onDia={(dia) => verMovimientos(esCobranza, dia)}
             onFijar={fijar}
             onCategoria={(id, c) => cambiar([[id, c]])}
+            controles={controles}
+            sinInicial={hojasSinInicial}
+            deBanco={hojasDeBanco}
+            onSaldo={cargarSaldo}
+            onUsarInicial={usarInicial}
           />
         ) : (
           <Planilla

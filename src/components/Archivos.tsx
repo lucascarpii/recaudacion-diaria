@@ -18,7 +18,6 @@ export type PropsArchivos = {
   hojaDe: Map<string, string | null>
   cuentas: CuentaArmada[]
   memoria: { libro: Libro; guardado: string }[]
-  base: Libro | null
   mes: string | null
   leyendo: boolean
   onArchivos: (fs: File[]) => void
@@ -49,7 +48,6 @@ export function Soltar({ leyendo, grande, onArchivos }: Pick<PropsArchivos, 'ley
         <span className={grande ? 'block text-base font-semibold' : ''}>
           {leyendo ? 'Leyendo…' : grande ? 'Arrastrá los extractos' : 'Agregar o reemplazar archivos'}
         </span>
-        {grande && <span className="mt-1.5 block font-normal text-muted">Todos juntos, como salen del banco</span>}
       </button>
       <input
         ref={input}
@@ -146,8 +144,7 @@ export function TablaCuentas({ cargados, hojaDe, cuentas, mes, onQuitar }: Props
                       </div>
                     ),
                 )}
-                {!mios.length &&
-                  (quedan === 0 ? 'Sin movimientos' : quedan === 1 ? 'Queda el que ya estaba' : `Quedan los ${quedan.toLocaleString('es-AR')} que ya estaban`)}
+                {!mios.length && (quedan === 0 ? 'Sin movimientos' : movimientos(quedan))}
               </td>
             </tr>
           )
@@ -158,20 +155,16 @@ export function TablaCuentas({ cargados, hojaDe, cuentas, mes, onQuitar }: Props
 }
 
 /** Los Recaudación que sirven de base o de historial: subidos ahora o recordados. */
-export function Anteriores({ cargados, memoria, base, onQuitar, onOlvidar }: PropsArchivos) {
+export function Anteriores({ cargados, memoria, onQuitar, onOlvidar }: PropsArchivos) {
   const subidos = cargados.flatMap((c) => (c.tipo === 'libro' ? [c] : []))
-  const papel = (l: Libro) => (l === base ? 'se actualiza con los extractos' : 'se usa para aprender las categorías')
   return (
     <div className="card px-4 py-3.5 leading-normal">
       <p>Recaudación anterior</p>
-      {!subidos.length && !memoria.length && (
-        <p className="font-normal text-muted">Opcional. Si lo sumás, se respetan tus correcciones.</p>
-      )}
       <ul className="font-normal text-muted">
         {subidos.map((c) => (
           <li key={c.id} className="mt-1 flex items-start gap-2">
             <span title={c.nombre}>
-              {etiquetaMes(c.libro.mes)}, subido: {papel(c.libro)}
+              {etiquetaMes(c.libro.mes)}, subido
             </span>
             <Quitar nombre={c.nombre} onQuitar={() => onQuitar(c.id)} />
           </li>
@@ -179,7 +172,7 @@ export function Anteriores({ cargados, memoria, base, onQuitar, onOlvidar }: Pro
         {memoria.map(({ libro, guardado }) => (
           <li key={libro.mes} className="mt-1 flex items-start gap-2">
             <span>
-              {etiquetaMes(libro.mes)}, guardado el {aFechaAr(guardado)}: {papel(libro)}
+              {etiquetaMes(libro.mes)}, guardado el {aFechaAr(guardado)}
             </span>
             <button
               type="button"

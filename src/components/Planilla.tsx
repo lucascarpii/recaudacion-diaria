@@ -45,7 +45,6 @@ type Props = {
 const CABECERA = 34
 /** Renglones de mas que se dibujan arriba y abajo de lo visible. */
 const MARGEN = 12
-const AYUDA = 'Enter cambia Concepto2. Arrastrá la esquina para rellenar.'
 
 const VISTAS: [Vista, string][] = [
   ['todos', 'Todos'],
@@ -523,7 +522,7 @@ export function Planilla(p: Props) {
         <span className="min-w-0 px-2.5 py-1.5 break-words">
           {activo && ((sel.d !== EDITABLE && texto(activo, COLUMNAS[sel.d].clave)) || texto(activo, 'concepto'))}
         </span>
-        {activo && (
+        {activo && (activo.fila.estado !== 'previa' || activo.inicial) && (
           <span
             className={`ml-auto max-w-[45%] shrink-0 pr-3 pl-4 text-right text-xs ${activo.fila.estado === 'revisar' || activo.inicial === 'calculado' ? 'text-revisar' : 'font-normal text-muted'}`}
           >
@@ -662,14 +661,7 @@ export function Planilla(p: Props) {
       </section>
 
       <div className="order-last flex flex-wrap gap-x-5 gap-y-1 border-t border-line px-3.5 py-[7px] text-xs font-normal text-muted">
-        <span role="status">
-          {mensaje ??
-            (activo?.fila.estado !== 'revisar'
-              ? AYUDA
-              : activo.fila.categoria
-                ? 'Ctrl + Enter confirma la sugerencia. Enter la cambia.'
-                : 'Enter abre la lista de categorías.')}
-        </span>
+        <span role="status">{mensaje}</span>
         <span className="amount ml-auto">
           Recuento: <b className="font-semibold text-ink">{entero(resumen.recuento)}</b>
         </span>
