@@ -100,10 +100,6 @@ export function SaldosBanco({ controles, sinInicial, deBanco, onSaldo, onUsarIni
           ))}
         </tbody>
       </table>
-      <p className="mt-2 font-normal text-muted">
-        El saldo inicial sugerido es el del banco menos los movimientos del mes. Los saldos se guardan solo en este
-        navegador.
-      </p>
     </section>
   )
 }
