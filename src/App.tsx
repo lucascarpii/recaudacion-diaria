@@ -1,11 +1,14 @@
 import { useEffect, useEffectEvent, useMemo, useState } from 'react'
 
+import { sileo } from 'sileo'
+
 import type { Cargado, PropsArchivos } from './components/Archivos'
 import { Anteriores, Pendientes, Soltar, TablaCuentas } from './components/Archivos'
 import { Conceptos } from './components/Conceptos'
 import { CuentasPropias } from './components/Controles'
 import { Planilla } from './components/Planilla'
 import { Selector } from './components/Selector'
+import { Toasts } from './components/Toasts'
 import { Resumen } from './components/Resumen'
 import type { Aviso, CuentaArmada } from './lib/armar'
 import { armarInforme, pasesSinPar, reconocerCuenta } from './lib/armar'
@@ -24,6 +27,7 @@ import { cobranzaTotal, esCobranza, renglonesDe, SALDO_INICIAL, SIN_FILTROS } fr
 import { plantilla } from './lib/plantilla'
 import type { SaldosBanco } from './lib/saldos'
 import { controlarSaldos, guardarSaldos, leerSaldos } from './lib/saldos'
+import { aplicarCompacto, guardarCompacto, leerCompacto } from './lib/compacto'
 import { aplicarTema, guardarTema, leerTema } from './lib/tema'
 import { etiquetaMes, formatoARS } from './lib/texto'
 import type { Libro } from './lib/tipos'
@@ -93,21 +97,21 @@ export default function App() {
   /** Lo cambiado en la lista de conceptos, y sus versiones anteriores para deshacer. */
   const [conceptos, setConceptos] = useState(leerCambios)
   const [conceptosAntes, setConceptosAntes] = useState<Cambios[]>([])
-  const [listaCargada, setListaCargada] = useState<string | null>(null)
   /** Null: el que se deduce de los archivos. */
   const [mesElegido, setMesElegido] = useState<string | null>(null)
   const [leyendo, setLeyendo] = useState(false)
-  const [error, setError] = useState<string | null>(null)
   const [abierta, setAbierta] = useState(false)
   const [hoja, setHoja] = useState<Hoja>({ nombre: CONSOLIDADO, consulta: SIN_FILTROS, visita: 0 })
   const [panel, setPanel] = useState(false)
   const [encima, setEncima] = useState(false)
   const [tema, setTema] = useState(leerTema)
+  const [compacto, setCompacto] = useState(leerCompacto)
   /** Saldo del home banking de cada cuenta, y los saldos iniciales que se tomaron de ahi. */
   const [saldos, setSaldos] = useState<SaldosBanco>(leerSaldos)
   const [inicialesBanco, setInicialesBanco] = useState<Record<string, number>>({})
 
   useEffect(() => aplicarTema(tema), [tema])
+  useEffect(() => aplicarCompacto(compacto), [compacto])
   useEffect(() => guardarFijas(fijas), [fijas])
   useEffect(() => guardarSaldos(saldos), [saldos])
   useEffect(() => {
@@ -247,8 +251,11 @@ export default function App() {
 
   const guardarConceptos = (c: Cambios) => {
     setConceptos(c)
-    setListaCargada(null)
-    setError(guardarCambios(c) ? null : 'Este navegador no deja guardar los conceptos: descargá la lista para no perderlos.')
+    if (!guardarCambios(c))
+      sileo.warning({
+        title: 'No se guardaron los conceptos',
+        description: 'Este navegador no deja guardarlos: descargá la lista para no perderlos.',
+      })
   }
   const cambiarConceptos = (c: Cambios) => {
     setConceptosAntes((h) => [...h, conceptos])
@@ -263,7 +270,6 @@ export default function App() {
 
   const agregar = async (fs: File[]) => {
     setLeyendo(true)
-    setError(null)
     // Deja pintar "Leyendo…" antes de ocupar el hilo.
     await new Promise((r) => setTimeout(r, 30))
     const nuevos: Cargado[] = []
@@ -278,7 +284,7 @@ export default function App() {
     if (lista) {
       const n = lista.lista.length
       cambiarConceptos(cambiosDe(lista.lista))
-      setListaCargada(`Se cargó ${lista.nombre}: ${n === 1 ? '1 concepto' : `${n} conceptos`}.`)
+      sileo.success({ title: `Se cargó ${lista.nombre}`, description: n === 1 ? '1 concepto.' : `${n} conceptos.` })
       if (!nuevos.length) return ir(CONCEPTOS)
     }
     // Con la planilla abierta, el panel muestra que se cargo y que no.
@@ -335,10 +341,14 @@ export default function App() {
     guardarTema(t)
   }
 
+  const alternarCompacto = () => {
+    setCompacto(!compacto)
+    guardarCompacto(!compacto)
+  }
+
   const descargar = () => {
     if (!informe) return
     try {
-      setError(null)
       // Se escribe sobre el ultimo libro para respetar su formato, si tiene todas las hojas.
       const molde = libros.find((l) => CUENTAS.every((c) => l.cuentas.some((x) => x.hoja === c.hoja)))
       const bytes = escribirLibro(molde?.bytes ?? plantilla(), { ...informe, cuentas })
@@ -349,7 +359,10 @@ export default function App() {
       void recordar([...historial.map(({ mes, archivo, bytes }) => ({ mes, nombre: archivo, bytes })), { mes: informe.mes, nombre, bytes }])
       bajar(nombre, bytes)
     } catch (e) {
-      setError(e instanceof ArchivoInvalido ? e.message : 'No pude generar el Excel con este libro.')
+      sileo.error({
+        title: 'No se pudo generar el Excel',
+        description: e instanceof ArchivoInvalido ? e.message : 'Revisá que el libro anterior sea el de siempre.',
+      })
     }
   }
 
@@ -415,7 +428,6 @@ export default function App() {
         </div>
         <footer className="flex flex-wrap items-center justify-between gap-4">
           <p role="status" className="font-normal text-muted">
-            {listaCargada && <span className="mb-1 block text-ink">{listaCargada}</span>}
             Los archivos se procesan en este navegador y no se suben a ningún lado.
           </p>
           <button
@@ -431,6 +443,7 @@ export default function App() {
           </button>
         </footer>
         {soltando}
+        <Toasts />
       </main>
     )
 
@@ -449,7 +462,7 @@ export default function App() {
   const conExtracto = cuentas.filter((c) => c.archivos.length).length
 
   return (
-    <div className="flex h-screen min-h-[560px] flex-col gap-3 p-3">
+    <div className="app flex h-screen min-h-[560px] flex-col gap-3 p-3">
       <header className="relative flex flex-wrap items-center gap-x-5 gap-y-2.5 px-1">
         <h1 className="text-[15px] font-semibold tracking-tight">Recaudación</h1>
         {selectorMes}
@@ -475,6 +488,9 @@ export default function App() {
               {pendientes === 1 ? 'Falta 1 por revisar' : `Faltan ${pendientes} por revisar`}
             </button>
           )}
+          <button type="button" className="btn" aria-pressed={compacto} onClick={alternarCompacto}>
+            {compacto ? 'Vista normal' : 'Vista compacta'}
+          </button>
           <button type="button" className="btn" onClick={alternarTema}>
             {tema === 'claro' ? 'Tema oscuro' : 'Tema claro'}
           </button>
@@ -485,11 +501,6 @@ export default function App() {
             Descargar Excel
           </button>
         </div>
-        {error && (
-          <p role="alert" className="w-full text-error">
-            {error}
-          </p>
-        )}
         {panel && (
           <section
             aria-label="Extractos"
@@ -521,11 +532,6 @@ export default function App() {
       <main className="card flex min-h-0 flex-1 flex-col overflow-hidden">
         {hoja.nombre === CONCEPTOS ? (
           <>
-            {listaCargada && (
-              <p role="status" className="border-b border-line px-3.5 py-2 text-xs">
-                {listaCargada}
-              </p>
-            )}
             <Conceptos
               cambios={conceptos}
               cuentas={cuentas}
@@ -599,6 +605,7 @@ export default function App() {
         </nav>
       </main>
       {soltando}
+      <Toasts />
     </div>
   )
 }

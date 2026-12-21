@@ -1,5 +1,6 @@
 import type { ClipboardEvent, KeyboardEvent, MouseEvent } from 'react'
 import { useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { sileo } from 'sileo'
 
 import type { Alto } from '../lib/alto'
 import { ALTOS, guardarAlto, leerAlto } from '../lib/alto'
@@ -45,7 +46,7 @@ type Props = {
 }
 
 /** Alto del encabezado: el mismo que .grilla th en index.css. */
-const CABECERA = 34
+const cabecera = () => (document.documentElement.dataset.compacto === undefined ? 34 : 26)
 /** Renglones de mas que se dibujan arriba y abajo de lo visible. */
 const MARGEN = 12
 
@@ -58,7 +59,7 @@ const VISTAS: [Vista, string][] = [
 ]
 
 /** Cuantas lineas dibuja el icono de cada alto: cuanto mas chicas las filas, mas lineas. */
-const LINEAS: Record<Alto, number> = { amplias: 3, medianas: 4, chicas: 5 }
+const LINEAS: Record<Alto, number> = { amplias: 3, medianas: 4, chicas: 5, minimas: 6 }
 
 const IconoFilas = ({ lineas }: { lineas: number }) => (
   <svg aria-hidden viewBox="0 0 16 16" className="size-4" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round">
@@ -103,8 +104,6 @@ export function Planilla(p: Props) {
   const [marca, setMarca] = useState<Seleccion>(() => inicio(renglones, p.inicial))
   const [relleno, setRelleno] = useState<number | null>(null)
   const [abierto, setAbierto] = useState<Abierto | null>(null)
-  /** Lo que paso con la ultima accion; al moverse vuelve la ayuda. */
-  const [mensaje, setMensaje] = useState<string | null>(null)
   const [vista, setVista] = useState({ arriba: 0, alto: 800 })
   const [filas, setFilas] = useState(leerAlto)
   const ALTO = ALTOS[filas]
@@ -176,19 +175,20 @@ export function Planilla(p: Props) {
     setConsulta(c)
     setIds(idsDe(renglones, c))
     setMarca(inicio(renglones, c))
-    setMensaje(null)
     caja.current?.scrollTo({ top: 0 })
   }
+
+  const avisar = (title: string, tipo: 'success' | 'warning' | 'error' = 'success') => sileo[tipo]({ title })
 
   const cambiar = (cambios: Cambio[], verbo: string) => {
     if (!cambios.length) return
     p.onCambiar(cambios)
-    setMensaje(cuantos(cambios.length, verbo))
+    avisar(cuantos(cambios.length, verbo))
   }
   const deshacer = () => {
     if (!p.puedeDeshacer) return
     p.onDeshacer()
-    setMensaje('Se deshizo el último cambio.')
+    avisar('Se deshizo el último cambio.')
   }
 
   /* Geometria: los renglones miden todos lo mismo, asi que alcanza con contar. */
@@ -197,7 +197,7 @@ export function Planilla(p: Props) {
 
   const celdaEn = (x: number, y: number) => {
     const el = caja.current!
-    const r = Math.floor((y - el.getBoundingClientRect().top - CABECERA + el.scrollTop) / ALTO)
+    const r = Math.floor((y - el.getBoundingClientRect().top - cabecera() + el.scrollTop) / ALTO)
     const i = titulos().findIndex((t) => x < t.right)
     return { r, c: (i < 0 ? COLUMNAS.length : i) - 1 }
   }
@@ -205,7 +205,7 @@ export function Planilla(p: Props) {
   const mostrar = (r: number, c: number) => {
     const el = caja.current!
     const y = r * ALTO
-    const alto = el.clientHeight - CABECERA
+    const alto = el.clientHeight - cabecera()
     if (y < el.scrollTop) el.scrollTop = y
     else if (y + ALTO > el.scrollTop + alto) el.scrollTop = y + ALTO - alto
     const t = titulos()[c + 1]
@@ -217,7 +217,6 @@ export function Planilla(p: Props) {
   const mover = (dr: number, dc: number, extender: boolean) => {
     const b = Math.max(0, Math.min(tope, sel.b + dr))
     const d = Math.max(0, Math.min(ULTIMA, sel.d + dc))
-    setMensaje(null)
     setMarca(extender ? { ...sel, b, d } : { a: b, b, c: d, d })
     mostrar(b, d)
   }
@@ -232,7 +231,7 @@ export function Planilla(p: Props) {
     const el = caja.current!
     const ancla = {
       x: titulos()[SALDO + 1].left,
-      y: el.getBoundingClientRect().top + CABECERA + sel.b * ALTO - el.scrollTop,
+      y: el.getBoundingClientRect().top + cabecera() + sel.b * ALTO - el.scrollTop,
       alto: ALTO,
     }
     setAbierto({ tipo: 'saldo', ancla, hoja: activo.fila.hoja, inicial: tecla || formatoARS(activo.fila.saldo) })
@@ -241,19 +240,19 @@ export function Planilla(p: Props) {
   const ponerInicial = (hoja: string, centavos: number | null) => {
     cerrar()
     p.onInicial(hoja, centavos)
-    setMensaje(centavos === null ? 'El saldo inicial vuelve al calculado.' : 'Saldo inicial cambiado.')
+    avisar(centavos === null ? 'El saldo inicial vuelve al calculado.' : 'Saldo inicial cambiado.')
   }
 
   const editar = (inicial: string) => {
     if (!activo) return
     if (elegidos.length === 1 && activo.inicial) return editarInicial(inicial)
-    if (elegidos.every((r) => r.inicial)) return setMensaje('El saldo inicial se cambia de a uno.')
+    if (elegidos.every((r) => r.inicial)) return avisar('El saldo inicial se cambia de a uno.', 'warning')
     mostrar(sel.b, EDITABLE)
     setMarca({ a: sel.a, b: sel.b, c: EDITABLE, d: EDITABLE })
     const el = caja.current!
     const ancla = {
       x: titulos()[EDITABLE + 1].left,
-      y: el.getBoundingClientRect().top + CABECERA + sel.b * ALTO - el.scrollTop,
+      y: el.getBoundingClientRect().top + cabecera() + sel.b * ALTO - el.scrollTop,
       alto: ALTO,
     }
     setAbierto({ tipo: 'editar', inicial, ancla })
@@ -272,7 +271,7 @@ export function Planilla(p: Props) {
   const puedeRellenar = elegidos.length > 1 && g.c0 <= EDITABLE && g.c1 >= EDITABLE
   const haciaAbajo = () => {
     if (puedeRellenar) cambiar(rellenar(visibles, { ...g, r1: g.r0 }, g.r1), 'rellenado')
-    else setMensaje('Para rellenar, seleccioná varias celdas de Concepto2.')
+    else avisar('Para rellenar, seleccioná varias celdas de Concepto2.', 'warning')
   }
   const todo = () => setMarca({ a: 0, b: tope, c: 0, d: ULTIMA })
 
@@ -282,7 +281,6 @@ export function Planilla(p: Props) {
     if (e.button !== 0 || !enCelda(e)) return
     e.preventDefault()
     cerrar()
-    setMensaje(null)
     const desde = celdaEn(e.clientX, e.clientY)
     const esRelleno = (e.target as Element).closest('[data-relleno]') !== null
     const completo = desde.c < 0
@@ -306,7 +304,7 @@ export function Planilla(p: Props) {
       const el = caja.current
       if (!el) return
       const m = el.getBoundingClientRect()
-      const paso = punto.y > m.bottom ? 1 : punto.y < m.top + CABECERA ? -1 : 0
+      const paso = punto.y > m.bottom ? 1 : punto.y < m.top + cabecera() ? -1 : 0
       if (!paso) return
       el.scrollTop += paso * ALTO
       seguir()
@@ -343,7 +341,7 @@ export function Planilla(p: Props) {
     if (e.target !== e.currentTarget || !visibles.length) return
     const ctrl = e.ctrlKey || e.metaKey
     const k = e.key.length === 1 ? e.key.toLowerCase() : e.key
-    const pagina = Math.max(1, Math.floor((vista.alto - CABECERA) / ALTO) - 1)
+    const pagina = Math.max(1, Math.floor((vista.alto - cabecera()) / ALTO) - 1)
     const n = visibles.length
     const pasos: Record<string, [number, number]> = {
       ArrowDown: [ctrl ? n : 1, 0],
@@ -374,7 +372,7 @@ export function Planilla(p: Props) {
     else if (k === 'Enter' || k === 'F2') editar('')
     else if (escribe && (soloCategoria || (elegidos.length === 1 && activo?.inicial && /[\d$,.-]/.test(e.key))))
       editar(e.key.trim())
-    else if (escribe) setMensaje('Esa columna viene del banco. Lo que se edita es Concepto2.')
+    else if (escribe) avisar('Esa columna viene del banco. Lo que se edita es Concepto2.', 'warning')
     else return
     e.preventDefault()
   }
@@ -382,20 +380,21 @@ export function Planilla(p: Props) {
   const alCopiar = (e: ClipboardEvent) => {
     e.preventDefault()
     e.clipboardData.setData('text/plain', copiar(visibles, g))
-    setMensaje('Copiado. Se puede pegar en Excel.')
+    avisar('Copiado. Se puede pegar en Excel.')
   }
 
   const alPegar = (e: ClipboardEvent) => {
     e.preventDefault()
-    if (!soloCategoria) return setMensaje('Para pegar categorías, parate en Concepto2.')
+    if (!soloCategoria) return avisar('Para pegar categorías, parate en Concepto2.', 'warning')
     const conocidas = p.categorias.map((c) => c.nombre)
     const { cambios, rechazados } = pegar(visibles, g, e.clipboardData.getData('text/plain'), conocidas)
     cambiar(cambios, 'cambiado')
     if (rechazados)
-      setMensaje(
+      avisar(
         rechazados === 1
           ? '1 valor no es una categoría y no se pegó.'
           : `${entero(rechazados)} valores no son categorías y no se pegaron.`,
+        'warning',
       )
   }
 
@@ -407,8 +406,8 @@ export function Planilla(p: Props) {
   }
   const alPortapapeles = () =>
     void navigator.clipboard.writeText(copiar(visibles, g)).then(
-      () => setMensaje('Copiado. Se puede pegar en Excel.'),
-      () => setMensaje('El navegador no dejó copiar. Probá con Ctrl + C.'),
+      () => avisar('Copiado. Se puede pegar en Excel.'),
+      () => avisar('El navegador no dejó copiar. Probá con Ctrl + C.', 'error'),
     )
 
   const conFiltro = (c: ClaveColumna) => {
@@ -460,7 +459,7 @@ export function Planilla(p: Props) {
 
   return (
     <>
-      <div className="flex flex-wrap items-center gap-2 border-b border-line px-3 py-2.5">
+      <div className="toolbar flex flex-wrap items-center gap-2 border-b border-line px-3 py-2.5">
         <h2 className="mr-2 ml-0.5 text-[15px] font-semibold">{p.titulo}</h2>
         {VISTAS.filter(
           // Sin Recaudación anterior son todos nuevos, y "Corregidos" solo importa si hay.
@@ -689,7 +688,6 @@ export function Planilla(p: Props) {
       </section>
 
       <div className="order-last flex flex-wrap gap-x-5 gap-y-1 border-t border-line px-3.5 py-[7px] text-xs font-normal text-muted">
-        <span role="status">{mensaje}</span>
         <span className="amount ml-auto">
           Recuento: <b className="font-semibold text-ink">{entero(resumen.recuento)}</b>
         </span>
