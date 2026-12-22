@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 
 import type { Concepto, Modo, Signo } from '../lib/conceptos'
 import { claveDe } from '../lib/conceptos'
+import { comaDelNumerico } from '../lib/numerico'
 import { aCentavos, normalizar } from '../lib/texto'
 import type { Formato } from '../lib/tipos'
 import { NOMBRE_FORMATO } from '../lib/tipos'
@@ -147,6 +148,7 @@ function FormConcepto({ original, lista, categorias, onGuardar, onQuitar, onCerr
               className="field amount w-44 text-right"
               value={importe}
               onChange={(e) => setImporte(e.target.value)}
+              onKeyDown={(e) => comaDelNumerico(e, setImporte)}
             />
           )}
         </div>

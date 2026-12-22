@@ -1,5 +1,6 @@
 import { useState } from 'react'
 
+import { comaDelNumerico } from '../lib/numerico'
 import type { Condicion, Consulta, Operador, Renglon } from '../lib/planilla'
 import { COLUMNAS, consultar, limiteDe, valoresDe } from '../lib/planilla'
 import { Selector } from './Selector'
@@ -92,7 +93,10 @@ export function FiltroColumna({ columna, renglones, consulta, onConsulta, onCerr
       className={`field w-full min-w-0 ${columna.importe ? 'amount text-right' : ''}`}
       value={condicion[cual]}
       onChange={(e) => condicionar({ [cual]: e.target.value })}
-      onKeyDown={(e) => e.key === 'Enter' && onCerrar()}
+      onKeyDown={(e) => {
+        if (columna.importe && comaDelNumerico(e, (v) => condicionar({ [cual]: v }))) return
+        if (e.key === 'Enter') onCerrar()
+      }}
     />
   )
 

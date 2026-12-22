@@ -1,5 +1,6 @@
 import { useState } from 'react'
 
+import { comaDelNumerico } from '../lib/numerico'
 import type { ControlSaldo } from '../lib/saldos'
 import { aCentavos, formatoARS } from '../lib/texto'
 
@@ -36,7 +37,10 @@ function Campo({ hoja, valor, onSaldo }: { hoja: string; valor: number | null; o
       value={texto ?? plata(valor)}
       onChange={(e) => setTexto(e.target.value)}
       onBlur={confirmar}
-      onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
+      onKeyDown={(e) => {
+        if (comaDelNumerico(e, setTexto)) return
+        if (e.key === 'Enter') e.currentTarget.blur()
+      }}
     />
   )
 }

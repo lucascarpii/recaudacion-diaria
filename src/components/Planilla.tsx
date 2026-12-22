@@ -6,6 +6,7 @@ import { ANCHO_MIN, guardarAnchos, leerAnchos } from '../lib/anchos'
 import type { Alto } from '../lib/alto'
 import { ALTOS, guardarAlto, leerAlto } from '../lib/alto'
 import type { Aviso } from '../lib/armar'
+import { esPuntoDelNumerico } from '../lib/numerico'
 import type { Cambio, ClaveColumna, Consulta, Renglon, Seleccion, Vista } from '../lib/planilla'
 import {
   cajaDe,
@@ -399,7 +400,8 @@ export function Planilla(p: Props) {
     else if (ctrl && atajos[k]) atajos[k]()
     else if (k === 'Enter' || k === 'F2') editar('')
     else if (escribe && (soloCategoria || (elegidos.length === 1 && activo?.inicial && /[\d$,.-]/.test(e.key))))
-      editar(e.key.trim())
+      // Si se empieza a escribir el saldo con el punto del numerico, arranca con la coma.
+      editar(!soloCategoria && esPuntoDelNumerico(e) ? ',' : e.key.trim())
     else if (escribe) avisar('Esa columna viene del banco. Lo que se edita es Concepto2.', 'warning')
     else return
     e.preventDefault()

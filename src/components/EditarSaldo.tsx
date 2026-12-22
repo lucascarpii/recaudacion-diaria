@@ -1,5 +1,6 @@
 import { useState } from 'react'
 
+import { comaDelNumerico } from '../lib/numerico'
 import { aCentavos } from '../lib/texto'
 
 type Props = {
@@ -35,6 +36,13 @@ export function EditarSaldo({ etiqueta, inicial, onGuardar }: Props) {
           setError(false)
         }}
         onKeyDown={(e) => {
+          if (
+            comaDelNumerico(e, (v) => {
+              setQ(v)
+              setError(false)
+            })
+          )
+            return
           if (e.key !== 'Enter') return
           e.preventDefault()
           guardar()
